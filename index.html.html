@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON SKATER: SALTO AL FUTURO</title>
+  <style>
+    :root {
+      --bg-dark: #070514;
+      --neon-cyan: #00f5ff;
+      --neon-pink: #ff2a9d;
+      --neon-amber: #ffb703;
+      --neon-green: #00ff9d;
+      --neon-purple: #9d4edd;
+      --panel-bg: rgba(12, 8, 32, 0.94);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-dark);
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      width: 100dvw;
+      height: 100dvh;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==================== OVERLAY DE ORIENTACIÓN VERTICAL ==================== */
+    #orientation-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(5, 3, 18, 0.96);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 14px;
+    }
+
+    @media (orientation: portrait) and (max-width: 900px) {
+      #orientation-overlay:not(.dismissed) {
+        display: flex;
+      }
+    }
+
+    .rotate-phone-icon {
+      font-size: 56px;
+      animation: rotatePhone 2s ease-in-out infinite;
+    }
+
+    @keyframes rotatePhone {
+      0%, 15% { transform: rotate(0deg); }
+      45%, 70% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .btn-dismiss-orient {
+      margin-top: 8px;
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: #94a3b8;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* ==================== HUD SUPERIOR ==================== */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      background: linear-gradient(180deg, rgba(7, 5, 20, 0.92) 0%, rgba(7, 5, 20, 0.35) 100%);
+      border-bottom: 1px solid rgba(0, 245, 255, 0.25);
+      pointer-events: none;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    /* ==================== HUD SUPERIOR ==================== */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, rgba(7, 5, 20, 0.92) 0%, rgba(7, 5, 20, 0.4) 100%);
+      border-bottom: 1px solid rgba(0, 245, 255, 0.25);
+      pointer-events: none;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #hud > * {
+      pointer-events: auto;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-pill {
+      background: rgba(15, 10, 40, 0.85);
+      border: 1px solid rgba(0, 245, 255, 0.4);
+      border-radius: 12px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 0 12px rgba(0, 245, 255, 0.15);
+    }
+
+    .hud-btn {
+      background: rgba(20, 14, 52, 0.9);
+      border: 1px solid rgba(255, 42, 157, 0.6);
+      color: #fff;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .hud-btn:hover {
+      box-shadow: 0 0 14px rgba(255, 42, 157, 0.6);
+      transform: translateY(-1px);
+    }
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ==================== BANNER DE FRASE ACTIVA ==================== */
+    #sentence-banner {
+      position: fixed;
+      top: 46px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-130%);
+      z-index: 18;
+      width: min(92vw, 720px);
+      background: rgba(10, 7, 30, 0.94);
+      border: 2px solid var(--neon-cyan);
+      border-radius: 16px;
+      padding: 8px 16px;
+      text-align: center;
+      box-shadow: 0 0 28px rgba(0, 245, 255, 0.35);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s;
+      pointer-events: none;
+    }
+
+    #sentence-banner.visible {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #sentence-banner.success {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 28px rgba(0, 255, 157, 0.5);
+    }
+
+    .banner-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--neon-amber);
+      margin-bottom: 4px;
+    }
+
+    .banner-text {
+      font-size: clamp(16px, 2.5vw, 22px);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+
+    .banner-blank {
+      display: inline-block;
+      min-width: 70px;
+      padding: 0 8px;
+      border-bottom: 3px dashed var(--neon-pink);
+      color: var(--neon-cyan);
+      margin: 0 4px;
+    }
+
+    /* ==================== CANVAS ==================== */
+    #game-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ==================== CONTROLES TÁCTILES ==================== */
+    #touch-controls {
+      position: fixed;
+      bottom: 12px;
+      left: 14px;
+      right: 14px;
+      z-index: 19;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .touch-left-group {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .touch-btn {
+      pointer-events: auto;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 2px solid rgba(0, 245, 255, 0.7);
+      background: rgba(12, 8, 36, 0.72);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 0 18px rgba(0, 245, 255, 0.25);
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      touch-action: none;
+    }
+    .touch-btn:active {
+      transform: scale(0.92);
+      background: rgba(0, 245, 255, 0.3);
+    }
+    .touch-btn.down-btn {
+      border-color: rgba(255, 42, 157, 0.7);
+      box-shadow: 0 0 18px rgba(255, 42, 157, 0.25);
+    }
+    .touch-btn.slow-btn {
+      width: 62px;
+      height: 62px;
+      font-size: 10px;
+      border-color: rgba(255, 183, 3, 0.8);
+      box-shadow: 0 0 14px rgba(255, 183, 3, 0.25);
+    }
+    .touch-btn.slow-btn.recharging {
+      opacity: 0.5;
+    }
+
+    /* ==================== MODALES (INICIO, PAUSA, ERROR, FIN) ==================== */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 3, 18, 0.84);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(96vw, 820px);
+      max-height: 94dvh;
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 2px solid rgba(0, 245, 255, 0.55);
+      border-radius: 20px;
+      padding: 14px 18px;
+      box-shadow: 0 0 40px rgba(157, 78, 221, 0.35), 0 0 20px rgba(0, 245, 255, 0.2);
+    }
+
+    .title-neon {
+      font-size: clamp(20px, 3.6vw, 32px);
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, var(--neon-cyan), #fff, var(--neon-pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 2px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #cbd5e1;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .start-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .start-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .info-box {
+      background: rgba(20, 14, 48, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .info-box h3 {
+      font-size: 13px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .grammar-box {
+      background: linear-gradient(135deg, rgba(25, 14, 58, 0.92), rgba(10, 20, 46, 0.92));
+      border: 1px solid rgba(255, 183, 3, 0.5);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .tag-going { color: var(--neon-amber); font-weight: 800; }
+    .tag-will  { color: var(--neon-cyan); font-weight: 800; }
+    .tag-trap  { color: var(--neon-pink); font-weight: 800; }
+
+    /* Selector de velocidad y botón de inicio en barra inferior */
+    .start-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .speed-selector {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .speed-btn {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 12, 36, 0.9);
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .speed-btn.active {
+      border-color: var(--neon-cyan);
+      color: #fff;
+      background: rgba(0, 245, 255, 0.18);
+      box-shadow: 0 0 16px rgba(0, 245, 255, 0.35);
+    }
+
+    .cta-btn {
+      flex: 1;
+      min-width: 190px;
+      padding: 11px 18px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(90deg, var(--neon-pink), #ff6b00);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(255, 42, 157, 0.55);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 32px rgba(255, 42, 157, 0.8);
+    }
+    .cta-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Modal compacto de retroalimentación por error */
+    .feedback-card {
+      width: min(92vw, 480px);
+      background: var(--panel-bg);
+      border: 2px solid var(--neon-pink);
+      border-radius: 22px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 0 36px rgba(255, 42, 157, 0.45);
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .stat-box {
+      background: rgba(20, 14, 48, 0.9);
+      border: 1px solid rgba(0, 245, 255, 0.3);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--neon-cyan);
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    /* Barra de Jefe */
+    #boss-hud {
+      position: fixed;
+      top: 126px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 17;
+      background: rgba(25, 6, 32, 0.9);
+      border: 1px solid var(--neon-pink);
+      border-radius: 12px;
+      padding: 5px 14px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ff85c0;
+      box-shadow: 0 0 18px rgba(255, 42, 157, 0.4);
+    }
+
+    .boss-bar-bg {
+      width: 110px;
+      height: 10px;
+      background: #1e1b4b;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    #boss-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff2a9d, #ffb703);
+      transition: width 0.25s;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== OVERLAY PARA GIRAR EL CELULAR ==================== -->
+  <div id="orientation-overlay">
+    <div class="rotate-phone-icon">📱</div>
+    <h2 class="title-neon" style="font-size:24px;">Gira tu celular en horizontal</h2>
+    <p style="color:#cbd5e1; font-size:14px; max-width:300px;">
+      <strong>NEON SKATER</strong> está diseñado para jugarse en horizontal para que leas cómodo las frases y uses ambos pulgares.
+    </p>
+    <button class="btn-dismiss-orient" id="btn-dismiss-orient">Continuar así de todos modos</button>
+  </div>
+
+  <!-- ==================== HUD SUPERIOR ==================== -->
+  <header id="hud">
+    <div class="hud-group">
+      <div class="hud-pill" id="hud-hearts" title="Vidas">❤️❤️❤️</div>
+      <div class="hud-pill" id="hud-shield" style="display:none; border-color:#00ff9d; color:#00ff9d;">🛡️ ESCUDO</div>
+      <div class="hud-pill" id="hud-slow" style="display:none; border-color:#ffb703; color:#ffb703;">⏱️ SLOW-MO</div>
+    </div>
+
+    <div class="hud-group">
+      <div class="hud-pill" style="border-color: rgba(255,42,157,0.5);">
+        🌆 <span id="hud-district">Distrito Neón</span>
+      </div>
+      <div class="hud-pill">
+        ⚡ <span id="hud-score">0</span>
+      </div>
+      <div class="hud-pill" style="border-color: rgba(255,183,3,0.6); color: #ffb703;">
+        🔥 <span id="hud-combo">x1</span>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <button class="hud-btn" id="btn-fullscreen" title="Pantalla Completa Horizontal">⛶</button>
+      <button class="hud-btn" id="btn-rules" title="Ver Reglas y Guía">📘 Reglas</button>
+      <button class="hud-btn" id="btn-mute" title="Silenciar / Activar Audio">🔊</button>
+    </div>
+  </header>
+
+  <!-- ==================== BANNER DE GRAMÁTICA ==================== -->
+  <div id="sentence-banner">
+    <div class="banner-meta">
+      <span id="banner-icon">⚡</span>
+      <span id="banner-clue">PISTA DE CONTEXTO</span>
+    </div>
+    <div class="banner-text" id="banner-text">
+      Look at those dark clouds! It <span class="banner-blank">___</span> rain!
+    </div>
+  </div>
+
+  <!-- ==================== BARRA DE DRON JEFE ==================== -->
+  <div id="boss-hud">
+    <span>👾 DRON PARADOJA</span>
+    <div class="boss-bar-bg"><div id="boss-bar-fill"></div></div>
+    <span id="boss-hp-text">3/3</span>
+  </div>
+
+  <!-- ==================== CANVAS PRINCIPAL ==================== -->
+  <div id="game-wrap">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <!-- ==================== CONTROLES TÁCTILES ==================== -->
+  <div id="touch-controls">
+    <div class="touch-left-group">
+      <button class="touch-btn down-btn" id="touch-down">
+        <span style="font-size:22px;">⬇️</span>
+        <span>BAJAR</span>
+      </button>
+      <button class="touch-btn slow-btn" id="touch-slow">
+        <span style="font-size:18px;">⏱️</span>
+        <span id="touch-slow-lbl">LENTO</span>
+      </button>
+    </div>
+    <button class="touch-btn" id="touch-jump">
+      <span style="font-size:22px;">⬆️</span>
+      <span>SALTAR</span>
+    </button>
+  </div>
+
+  <!-- ==================== PANTALLA DE INICIO CON REGLAS EN ESPAÑOL ==================== -->
+  <div class="overlay" id="start-overlay">
+    <div class="modal-card">
+      <h1 class="title-neon">NEON SKATER: SALTO AL FUTURO</h1>
+      <p class="subtitle">Domina <strong>BE GOING TO</strong> y <strong>WILL / WON'T</strong> patinando en horizontal con cámara lenta automática</p>
+
+      <div class="start-layout">
+        <!-- Columna Izquierda: Objetivo y Controles -->
+        <div class="info-box">
+          <h3 style="color: var(--neon-cyan);">🎯 Cómo jugar y Controles</h3>
+          <p style="margin-bottom:6px;">
+            Lee la frase en inglés que aparece arriba y <strong>salta a la altura del portal correcto</strong> (suelo, medio o alto). Al acercarte, se activa <strong>cámara lenta automática</strong> para leer sin prisas.
+          </p>
+          <p>
+            • <strong>Pulgar derecho / Espacio / W / ↑</strong>: Saltar y Doble Salto.<br/>
+            • <strong>Pulgar izquierdo / S / ↓</strong>: Bajar rápido.<br/>
+            • <strong>⏱️ LENTO / Shift</strong>: Freno manual • <strong>P</strong>: Pausa.
+          </p>
+        </div>
+
+        <!-- Columna Derecha: Guía Gramatical -->
+        <div class="grammar-box">
+          <h3 style="color:#fff; margin-bottom:5px; font-size:13px;">📘 Guía Rápida: Futuro en Inglés</h3>
+          <p style="margin-bottom:5px;">
+            <span class="tag-going">🛠️ BE GOING TO</span> (am / is / are + going to):<br/>
+            Planes previos ya decididos o <strong>evidencia visible</strong> ahora (nubes negras, batería al 1%).
+          </p>
+          <p style="margin-bottom:5px;">
+            <span class="tag-will">⚡ WILL / WON'T</span> (+ verbo base):<br/>
+            <strong>Decisiones al momento</strong>, promesas, ofertas u opiniones (<em>I think, maybe</em>).
+          </p>
+          <p style="font-size:11px; color:#f8fafc;">
+            <span class="tag-trap">⚠️ Trampas:</span> Nunca uses <em>"will to"</em> ni <em>"going to"</em> sin <em>am/is/are</em>.
+          </p>
+        </div>
+      </div>
+
+      <div class="start-footer">
+        <div class="speed-selector" id="speed-selector">
+          <button class="speed-btn active" data-speed="relaxed">🐢 Relajado</button>
+          <button class="speed-btn" data-speed="normal">⚡ Normal</button>
+          <button class="speed-btn" data-speed="turbo">🔥 Turbo</button>
+        </div>
+        <button class="cta-btn" id="btn-start">¡JUGAR!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE RETROALIMENTACIÓN (ERROR) ==================== -->
+  <div class="overlay hidden" id="feedback-overlay">
+    <div class="feedback-card">
+      <div style="font-size:36px; margin-bottom:4px;">⚡</div>
+      <h2 id="fb-title" style="color:var(--neon-pink); font-size:20px; margin-bottom:8px;">¡Portal Incorrecto!</h2>
+      <p id="fb-sentence" style="font-size:16px; font-weight:800; color:#fff; background:rgba(0,0,0,0.4); padding:10px; border-radius:12px; margin-bottom:10px;"></p>
+      <p id="fb-explain" style="font-size:14px; color:#e2e8f0; line-height:1.45; margin-bottom:16px;"></p>
+      <button class="cta-btn" id="btn-continue" style="font-size:15px; padding:12px;">Continuar (Espacio)</button>
+    </div>
+  </div>
+
+  <!-- ==================== PANTALLA FINAL (GAME OVER) ==================== -->
+  <div class="overlay hidden" id="gameover-overlay">
+    <div class="modal-card" style="max-width:540px; text-align:center;">
+      <div style="font-size:44px;">🏁</div>
+      <h2 class="title-neon" style="font-size:30px;">¡FIN DEL RECORRIDO!</h2>
+      <p class="subtitle" id="go-district">Distrito alcanzado: Distrito Neón</p>
+
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="go-score">0</div>
+          <div class="stat-lbl">Puntos</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="go-combo" style="color:var(--neon-amber);">x1</div>
+          <div class="stat-lbl">Mejor Combo</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="go-correct" style="color:var(--neon-green);">0</div>
+          <div class="stat-lbl">Aciertos</div>
+        </div>
+      </div>
+
+      <div class="info-box" style="text-align:left; margin-bottom:16px;">
+        <h3 style="color:#fff; margin-bottom:8px;">📊 Desglose de Precisión</h3>
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span class="tag-going">🛠️ BE GOING TO:</span>
+          <strong id="go-going-stat">0 / 0 (0%)</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span class="tag-will">⚡ WILL / WON'T:</span>
+          <strong id="go-will-stat">0 / 0 (0%)</strong>
+        </div>
+      </div>
+
+      <button class="cta-btn" id="btn-restart">🔄 JUGAR DE NUEVO</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       NEON SKATER: SALTO AL FUTURO — MOTOR ARCADE 2D + GRAMÁTICA DEL FUTURO
+       ========================================================================= */
+
+    // ---------- 1. AUDIO SINTETIZADO (WEB AUDIO API) ----------
+    const AudioFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      }
+
+      function tone(freq, type, dur, vol = 0.12, slide = null) {
+        if (muted) return;
+        ensure();
+        if (!ctx) return;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, ctx.currentTime);
+        if (slide) o.frequency.exponentialRampToValueAtTime(slide, ctx.currentTime + dur);
+        g.gain.setValueAtTime(vol, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start();
+        o.stop(ctx.currentTime + dur);
+      }
+
+      return {
+        toggleMute() { muted = !muted; return muted; },
+        jump()       { tone(280, 'triangle', 0.14, 0.12, 560); },
+        doubleJump() { tone(420, 'sine', 0.16, 0.13, 880); },
+        coin()       { tone(920, 'sine', 0.09, 0.09, 1320); },
+        powerup()    { tone(520, 'triangle', 0.12, 0.12, 780); setTimeout(() => tone(780, 'triangle', 0.18, 0.12, 1180), 90); },
+        correct()    { tone(523, 'triangle', 0.12, 0.13); setTimeout(() => tone(659, 'triangle', 0.12, 0.13), 80); setTimeout(() => tone(880, 'sine', 0.22, 0.14), 160); },
+        wrong()      { tone(220, 'sawtooth', 0.2, 0.13, 95); setTimeout(() => tone(150, 'square', 0.22, 0.1, 70), 110); },
+        bossHit()    { tone(680, 'sawtooth', 0.18, 0.13, 240); },
+        bossBoom()   {
+          tone(180, 'sawtooth', 0.35, 0.16, 45);
+          setTimeout(() => tone(523, 'triangle', 0.16, 0.13), 140);
+          setTimeout(() => tone(784, 'triangle', 0.2, 0.13), 260);
+          setTimeout(() => tone(1046, 'sine', 0.3, 0.14), 380);
+        }
+      };
+    })();
+
+    // ---------- 2. BANCO DE 24 FRASES DE GRAMÁTICA ----------
+    // type: 'going' | 'will'
+    const QUESTIONS = [
+      // --- EVIDENCIA VISIBLE (BE GOING TO) ---
+      {
+        type: 'going', icon: '⛈️', clue: 'Evidencia visible',
+        before: 'Look at those black clouds! It ', after: ' rain.',
+        correct: 'is going to', distractors: ['will', 'going to'],
+        explain: 'Hay evidencia visible ahora mismo (nubes negras) → usamos BE GOING TO (is going to).'
+      },
+      {
+        type: 'going', icon: '🪫', clue: 'Evidencia visible',
+        before: 'My phone battery is at 1%. It ', after: ' die!',
+        correct: 'is going to', distractors: ['will', 'are going to'],
+        explain: 'Ves la batería al 1% (evidencia presente) → usamos BE GOING TO (is going to).'
+      },
+      {
+        type: 'going', icon: '🤸', clue: 'Evidencia visible',
+        before: 'Watch out! You ', after: ' trip over that cable!',
+        correct: 'are going to', distractors: ['will to', 'is going to'],
+        explain: 'Es algo a punto de ocurrir por evidencia visible → usamos BE GOING TO (are going to).'
+      },
+      {
+        type: 'going', icon: '🚗', clue: 'Evidencia visible',
+        before: 'That driver is going too fast! He ', after: ' crash!',
+        correct: 'is going to', distractors: ['will', 'going to'],
+        explain: 'Ves el peligro en el momento (evidencia visual) → usamos BE GOING TO (is going to).'
+      },
+      {
+        type: 'going', icon: '☀️', clue: 'Evidencia visible (Negativo)',
+        before: 'The sky is totally clear. It ', after: ' rain today.',
+        correct: "isn't going to", distractors: ["aren't going to", "not going to"],
+        explain: 'El cielo despejado es evidencia visible → usamos BE GOING TO en negativo (isn\'t going to).'
+      },
+
+      // --- PLANES PREVIOS (BE GOING TO) ---
+      {
+        type: 'going', icon: '✈️', clue: 'Plan previo',
+        before: 'We bought the tickets! We ', after: ' visit Tokyo.',
+        correct: 'are going to', distractors: ['will', 'is going to'],
+        explain: 'Ya compraron los boletos (plan previo decidido) → usamos BE GOING TO (are going to).'
+      },
+      {
+        type: 'going', icon: '📅', clue: 'Plan previo',
+        before: 'It is on my calendar. I ', after: ' study tonight.',
+        correct: 'am going to', distractors: ['will to', 'going to'],
+        explain: 'Ya está agendado en el calendario (plan previo) → usamos BE GOING TO (am going to).'
+      },
+      {
+        type: 'going', icon: '🎬', clue: 'Plan previo',
+        before: 'She already has plans. She ', after: ' watch a movie.',
+        correct: 'is going to', distractors: ['will', 'are going to'],
+        explain: 'Es una intención o plan decidido con anticipación → usamos BE GOING TO (is going to).'
+      },
+      {
+        type: 'going', icon: '🚫', clue: 'Plan previo (Negativo)',
+        before: 'They canceled the party. They ', after: ' come.',
+        correct: "aren't going to", distractors: ["isn't going to", "not going to"],
+        explain: 'Ya se decidió cancelar el plan → usamos BE GOING TO en negativo (aren\'t going to).'
+      },
+      {
+        type: 'going', icon: '🎂', clue: 'Plan previo',
+        before: 'Next Friday, my parents ', after: ' buy a new car.',
+        correct: 'are going to', distractors: ['will to', 'is going to'],
+        explain: 'Es un plan familiar ya decidido → usamos BE GOING TO (are going to).'
+      },
+      {
+        type: 'going', icon: '🎓', clue: 'Plan previo (Negativo)',
+        before: 'He is tired, so he ', after: ' play video games tonight.',
+        correct: "isn't going to", distractors: ["aren't going to", "will not to"],
+        explain: 'Es una decisión ya tomada para esta noche → usamos BE GOING TO (isn\'t going to).'
+      },
+
+      // --- DECISIONES ESPONTÁNEAS (WILL) ---
+      {
+        type: 'will', icon: '📞', clue: 'Decisión espontánea',
+        before: '"The phone is ringing!" — "Don\'t worry, I ', after: ' answer it."',
+        correct: 'will', distractors: ['am going to', 'will to'],
+        explain: 'Lo decides en el preciso instante en que suena → usamos WILL.'
+      },
+      {
+        type: 'will', icon: '🥶', clue: 'Decisión espontánea',
+        before: '"It\'s freezing in here!" — "I ', after: ' close the window."',
+        correct: 'will', distractors: ['am going to', 'will to'],
+        explain: 'Es una reacción inmediata al frío → usamos WILL.'
+      },
+      {
+        type: 'will', icon: '🍕', clue: 'Decisión espontánea',
+        before: '"What would you like to eat?" — "Hmm, I ', after: ' have pizza."',
+        correct: 'will', distractors: ['am going to', 'going to'],
+        explain: 'Decides qué pedir en ese mismo momento → usamos WILL.'
+      },
+      {
+        type: 'will', icon: '💡', clue: 'Decisión espontánea',
+        before: '"It\'s too dark here!" — "Wait, I ', after: ' turn on the light."',
+        correct: 'will', distractors: ['am going to', 'will to'],
+        explain: 'Decisión tomada al instante → usamos WILL.'
+      },
+
+      // --- OFRECIMIENTOS Y PROMESAS (WILL / WON'T) ---
+      {
+        type: 'will', icon: '📦', clue: 'Ofrecimiento',
+        before: '"That box looks heavy!" — "I ', after: ' help you carry it."',
+        correct: 'will', distractors: ['am going to', 'will to'],
+        explain: 'Para ofrecer ayuda de forma espontánea → usamos WILL.'
+      },
+      {
+        type: 'will', icon: '🤝', clue: 'Promesa',
+        before: 'I promise I ', after: ' call you as soon as I arrive.',
+        correct: 'will', distractors: ['am going to', 'will to'],
+        explain: 'Para hacer promesas siempre usamos WILL.'
+      },
+      {
+        type: 'will', icon: '🤫', clue: 'Promesa (Negativa)',
+        before: 'Trust me! I ', after: ' tell anyone your secret.',
+        correct: "won't", distractors: ["not will", "am not going"],
+        explain: 'Para promesas negativas usamos WON\'T (will not).'
+      },
+      {
+        type: 'will', icon: '⏰', clue: 'Promesa (Negativa)',
+        before: 'I promise I ', after: ' be late for class again.',
+        correct: "won't", distractors: ["won't to", "am not going"],
+        explain: 'Es una promesa negativa → usamos WON\'T + verbo base.'
+      },
+
+      // --- OPINIONES / PREDICCIONES SIN PRUEBA FÍSICA (WILL / WON'T) ---
+      {
+        type: 'will', icon: '🚀', clue: 'Opinión / Predicción',
+        before: 'I think humans ', after: ' live on Mars in 2080.',
+        correct: 'will', distractors: ['are going to', 'will to'],
+        explain: 'Con expresiones de opinión como "I think..." sin evidencia física → usamos WILL.'
+      },
+      {
+        type: 'will', icon: '🤖', clue: 'Opinión (Negativa)',
+        before: 'I\'m sure robots ', after: ' replace real teachers.',
+        correct: "won't", distractors: ["won't to", "aren't going"],
+        explain: 'Predicción basada en opinión personal ("I\'m sure...") → usamos WON\'T.'
+      },
+      {
+        type: 'will', icon: '🏆', clue: 'Opinión / Predicción',
+        before: 'Maybe our team ', after: ' win the championship!',
+        correct: 'will', distractors: ['is going to', 'will to'],
+        explain: 'Con "Maybe..." expresamos una predicción sin prueba física → usamos WILL.'
+      },
+      {
+        type: 'will', icon: '🌍', clue: 'Opinión / Predicción',
+        before: 'I believe flying cars ', after: ' be very common soon.',
+        correct: 'will', distractors: ['are going to', 'going to'],
+        explain: '"I believe..." indica una opinión sobre el futuro → usamos WILL.'
+      },
+      {
+        type: 'will', icon: '❓', clue: 'Pregunta / Predicción',
+        before: 'Do you think it ', after: ' snow next winter?',
+        correct: 'will', distractors: ['is going to', 'will to'],
+        explain: 'Pregunta de opinión ("Do you think...") sobre el futuro → usamos WILL.'
+      }
+    ];
+
+    // ---------- 3. DISTRITOS (PALETAS VISUALES) ----------
+    const DISTRICTS = [
+      { name: 'Distrito Neón',    skyTop: '#0d0628', skyMid: '#3b0764', skyBot: '#ff2a9d', sun: '#ffb703', grid: '#00f5ff', bldg: '#140a36' },
+      { name: 'Autopista Solar',  skyTop: '#1c0a00', skyMid: '#7c2d12', skyBot: '#f59e0b', sun: '#fef08a', grid: '#ff6b00', bldg: '#261006' },
+      { name: 'Ciudad Orbital',   skyTop: '#020617', skyMid: '#0f172a', skyBot: '#06b6d4', sun: '#67e8f9', grid: '#38bdf8', bldg: '#0b1930' }
+    ];
+
+    // ---------- 4. VARIABLES DEL MOTOR ----------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const SPEED_PRESETS = {
+      relaxed: { base: 165, portalGap: 5.8, slowFactor: 0.28 },
+      normal:  { base: 225, portalGap: 4.8, slowFactor: 0.34 },
+      turbo:   { base: 295, portalGap: 3.9, slowFactor: 0.42 }
+    };
+
+    let selectedSpeed = 'relaxed';
+
+    let game = {
+      state: 'start', // 'start' | 'playing' | 'feedback' | 'paused' | 'gameover'
+      speed: 165,
+      timeScale: 1.0,
+      distance: 0,
+      score: 0,
+      hearts: 3,
+      combo: 1,
+      maxCombo: 1,
+      correctCount: 0,
+      districtIdx: 0,
+      stats: {
+        going: { ok: 0, total: 0 },
+        will:  { ok: 0, total: 0 }
+      },
+      shield: false,
+      slowTimer: 0,
+      manualSlowCharge: 100, // 0 a 100% para el botón FRENO / LENTO
+      turboTimer: 0,
+      // Entidades
+      player: {
+        x: 140, y: 0, vy: 0,
+        w: 48, h: 42,
+        jumpsLeft: 2,
+        spin: 0,
+        trail: []
+      },
+      platforms: [],
+      coins: [],
+      obstacles: [],
+      powerups: [],
+      portalWave: null, // { q, x, resolved, portals: [{lane, y, h, text, isCorrect}] }
+      portalCooldown: 2.2,
+      entityCooldown: 1.0,
+      // Jefe
+      boss: {
+        active: false,
+        hp: 3,
+        maxHp: 3,
+        x: 0,
+        y: 0,
+        bob: 0
+      },
+      // Decoración y partículas
+      particles: [],
+      flyingCars: [],
+      buildings: [],
+      questionQueue: []
+    };
+
+    // Alturas de los 3 carriles (calculadas según tamaño del canvas)
+    let LANES = { groundY: 400, midY: 280, highY: 165 };
+
+    function resize() {
+      const wrap = document.getElementById('game-wrap');
+      canvas.width = wrap.clientWidth;
+      canvas.height = wrap.clientHeight;
+      LANES.groundY = Math.floor(canvas.height * 0.84);
+      LANES.midY    = Math.floor(canvas.height * 0.62);
+      LANES.highY   = Math.floor(canvas.height * 0.40);
+      game.player.x = Math.max(70, Math.min(180, canvas.width * 0.16));
+      if (game.state === 'start') {
+        game.player.y = LANES.groundY - game.player.h;
+      }
+      initBackground();
+    }
+
+    function initBackground() {
+      game.buildings = [];
+      let bx = 0;
+      while (bx < canvas.width + 200) {
+        const bw = 45 + Math.random() * 65;
+        const bh = 80 + Math.random() * (canvas.height * 0.34);
+        game.buildings.push({ x: bx, w: bw, h: bh, lights: Math.random() > 0.3 });
+        bx += bw + 6;
+      }
+      game.flyingCars = [];
+      for (let i = 0; i < 6; i++) {
+        game.flyingCars.push({
+          x: Math.random() * canvas.width,
+          y: canvas.height * (0.18 + Math.random() * 0.35),
+          speed: 80 + Math.random() * 140,
+          color: Math.random() > 0.5 ? '#00f5ff' : '#ff2a9d'
+        });
+      }
+    }
+
+    window.addEventListener('resize', resize);
+
+    // ---------- 5. CONTROL DE PREGUNTAS Y PORTALES ----------
+    function nextQuestion() {
+      if (game.questionQueue.length === 0) {
+        game.questionQueue = [...QUESTIONS].sort(() => Math.random() - 0.5);
+      }
+      return game.questionQueue.pop();
+    }
+
+    function spawnPortalWave() {
+      const q = nextQuestion();
+      const options = [
+        { text: q.correct, isCorrect: true },
+        { text: q.distractors[0], isCorrect: false },
+        { text: q.distractors[1], isCorrect: false }
+      ].sort(() => Math.random() - 0.5);
+
+      // Mayor distancia inicial para leer la frase arriba con suficiente anticipación
+      const startX = canvas.width + (game.boss.active ? 380 : 480);
+      const portalH = Math.min(80, Math.max(58, (LANES.groundY - LANES.midY) * 0.72));
+
+      // Crear plataformas holográficas antes de los portales para facilitar aterrizar en medio/alto
+      game.platforms.push({ x: startX - 280, y: LANES.midY + 8,  w: 200, h: 10 });
+      game.platforms.push({ x: startX - 210, y: LANES.highY + 8, w: 180, h: 10 });
+      const laneYs = [
+        LANES.groundY - portalH,
+        LANES.midY - portalH + 8,
+        LANES.highY - portalH + 8
+      ];
+
+      game.portalWave = {
+        q,
+        x: startX,
+        w: 156,
+        resolved: false,
+        portals: options.map((opt, idx) => ({
+          lane: idx,
+          y: laneYs[idx],
+          h: portalH,
+          text: opt.text,
+          isCorrect: opt.isCorrect
+        }))
+      };
+
+      // Mostrar banner superior con la frase
+      const banner = document.getElementById('sentence-banner');
+      banner.classList.remove('success');
+      document.getElementById('banner-icon').textContent = q.icon;
+      document.getElementById('banner-clue').textContent = q.clue;
+      document.getElementById('banner-text').innerHTML =
+        `${q.before}<span class="banner-blank">___</span>${q.after}`;
+      banner.classList.add('visible');
+    }
+
+    function spawnBetweenEntities() {
+      // No spawnear obstáculos justo encima de una oleada de portales
+      if (game.portalWave && game.portalWave.x > canvas.width - 260) return;
+
+      const roll = Math.random();
+      const x = canvas.width + 80;
+
+      if (roll < 0.45) {
+        // Fila de Chrono-Coins en alguna altura
+        const laneY = [LANES.groundY - 34, LANES.midY - 34, LANES.highY - 34][Math.floor(Math.random() * 3)];
+        for (let i = 0; i < 3; i++) {
+          game.coins.push({ x: x + i * 44, y: laneY, r: 13 });
+        }
+        if (laneY < LANES.groundY - 50) {
+          game.platforms.push({ x: x - 20, y: laneY + 34, w: 150, h: 10 });
+        }
+      } else if (roll < 0.80) {
+        // Barrera láser en el suelo o plataforma media
+        const onGround = Math.random() > 0.3;
+        game.obstacles.push({
+          x,
+          y: onGround ? LANES.groundY - 46 : LANES.midY - 40,
+          w: 22,
+          h: 46
+        });
+      } else {
+        // Power-up (Escudo o Reloj Slow-Mo)
+        const kind = Math.random() > 0.5 ? 'shield' : 'slow';
+        game.powerups.push({
+          x,
+          y: LANES.midY - 36,
+          r: 18,
+          kind
+        });
+      }
+    }
+
+    // ---------- 6. ACCIONES DEL JUGADOR ----------
+    function doJump() {
+      if (game.state !== 'playing') return;
+      const p = game.player;
+      if (p.jumpsLeft > 0) {
+        if (p.jumpsLeft === 2) {
+          p.vy = -670;
+          AudioFX.jump();
+          spawnBurst(p.x + p.w / 2, p.y + p.h, '#00f5ff', 8);
+        } else {
+          p.vy = -610;
+          p.spin = Math.PI * 2;
+          AudioFX.doubleJump();
+          spawnBurst(p.x + p.w / 2, p.y + p.h, '#ff2a9d', 12);
+        }
+        p.jumpsLeft--;
+      }
+    }
+
+    function doFastFall() {
+      if (game.state !== 'playing') return;
+      const p = game.player;
+      if (p.y + p.h < LANES.groundY - 4) {
+        p.vy = Math.max(p.vy, 760);
+      }
+    }
+
+    function activateManualSlow() {
+      if (game.state !== 'playing') return;
+      if (game.manualSlowCharge >= 100) {
+        game.manualSlowCharge = 0;
+        game.slowTimer = Math.max(game.slowTimer, 4.0);
+        AudioFX.powerup();
+        spawnBurst(game.player.x + 24, game.player.y + 20, '#ffb703', 14);
+        updateHUD();
+      }
+    }
+
+    // ---------- 7. INICIO, HUD Y MODALES ----------
+    function startGame() {
+      const preset = SPEED_PRESETS[selectedSpeed];
+      game.state = 'playing';
+      game.speed = preset.base;
+      game.timeScale = 1.0;
+      game.distance = 0;
+      game.score = 0;
+      game.hearts = 3;
+      game.combo = 1;
+      game.maxCombo = 1;
+      game.correctCount = 0;
+      game.districtIdx = 0;
+      game.stats = { going: { ok: 0, total: 0 }, will: { ok: 0, total: 0 } };
+      game.shield = false;
+      game.slowTimer = 0;
+      game.manualSlowCharge = 100;
+      game.turboTimer = 0;
+      game.platforms = [];
+      game.coins = [];
+      game.obstacles = [];
+      game.powerups = [];
+      game.portalWave = null;
+      game.portalCooldown = 2.0;
+      game.entityCooldown = 1.6;
+      game.boss = { active: false, hp: 3, maxHp: 3, x: canvas.width + 120, y: LANES.midY, bob: 0 };
+      game.particles = [];
+      game.questionQueue = [];
+
+      game.player.y = LANES.groundY - game.player.h;
+      game.player.vy = 0;
+      game.player.jumpsLeft = 2;
+      game.player.trail = [];
+
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('gameover-overlay').classList.add('hidden');
+      document.getElementById('feedback-overlay').classList.add('hidden');
+      document.getElementById('sentence-banner').classList.remove('visible');
+      document.getElementById('boss-hud').style.display = 'none';
+
+      updateHUD();
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-hearts').textContent = '❤️'.repeat(Math.max(0, game.hearts)) || '💔';
+      document.getElementById('hud-score').textContent = game.score;
+      document.getElementById('hud-combo').textContent = `x${game.combo}`;
+      document.getElementById('hud-district').textContent = DISTRICTS[game.districtIdx].name;
+      document.getElementById('hud-shield').style.display = game.shield ? 'flex' : 'none';
+      document.getElementById('hud-slow').style.display = game.slowTimer > 0 ? 'flex' : 'none';
+
+      if (game.boss.active) {
+        document.getElementById('boss-hud').style.display = 'flex';
+        document.getElementById('boss-bar-fill').style.width = `${(game.boss.hp / game.boss.maxHp) * 100}%`;
+        document.getElementById('boss-hp-text').textContent = `${game.boss.hp}/${game.boss.maxHp}`;
+      } else {
+        document.getElementById('boss-hud').style.display = 'none';
+      }
+    }
+
+    function showFeedbackError(q, titleText) {
+      game.state = 'feedback';
+      document.getElementById('fb-title').textContent = titleText;
+      document.getElementById('fb-sentence').innerHTML =
+        `${q.before}<span style="color:#00ff9d; text-decoration:underline;">${q.correct}</span>${q.after}`;
+      document.getElementById('fb-explain').textContent = q.explain;
+      document.getElementById('feedback-overlay').classList.remove('hidden');
+    }
+
+    function triggerGameOver() {
+      game.state = 'gameover';
+      document.getElementById('sentence-banner').classList.remove('visible');
+      document.getElementById('go-district').textContent = `Distrito alcanzado: ${DISTRICTS[game.districtIdx].name}`;
+      document.getElementById('go-score').textContent = game.score;
+      document.getElementById('go-combo').textContent = `x${game.maxCombo}`;
+      document.getElementById('go-correct').textContent = game.correctCount;
+
+      const gPct = game.stats.going.total ? Math.round((game.stats.going.ok / game.stats.going.total) * 100) : 0;
+      const wPct = game.stats.will.total ? Math.round((game.stats.will.ok / game.stats.will.total) * 100) : 0;
+      document.getElementById('go-going-stat').textContent = `${game.stats.going.ok} / ${game.stats.going.total} (${gPct}%)`;
+      document.getElementById('go-will-stat').textContent  = `${game.stats.will.ok} / ${game.stats.will.total} (${wPct}%)`;
+
+      document.getElementById('gameover-overlay').classList.remove('hidden');
+    }
+
+    function damagePlayer(fromPortalQ = null, reason = '¡Portal Incorrecto!') {
+      if (game.shield) {
+        game.shield = false;
+        spawnBurst(game.player.x + 24, game.player.y + 20, '#00ff9d', 20);
+        AudioFX.wrong();
+        updateHUD();
+        if (fromPortalQ) showFeedbackError(fromPortalQ, '🛡️ ¡Tu Escudo absorbió el golpe!');
+        return;
+      }
+
+      game.hearts--;
+      game.combo = 1;
+      AudioFX.wrong();
+      spawnBurst(game.player.x + 24, game.player.y + 20, '#ff2a9d', 22);
+      updateHUD();
+
+      if (game.hearts <= 0) {
+        triggerGameOver();
+      } else if (fromPortalQ) {
+        showFeedbackError(fromPortalQ, reason);
+      }
+    }
+
+    // ---------- 8. PARTÍCULAS ----------
+    function spawnBurst(x, y, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = 60 + Math.random() * 240;
+        game.particles.push({
+          x, y,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s,
+          r: 2 + Math.random() * 4,
+          color,
+          life: 0.45 + Math.random() * 0.35
+        });
+      }
+    }
+
+    // ---------- 9. BUCLE PRINCIPAL (UPDATE) ----------
+    let lastTs = 0;
+
+    function update(dt) {
+      if (game.state !== 'playing') return;
+
+      const preset = SPEED_PRESETS[selectedSpeed];
+
+      // Recarga progresiva del botón FRENO / LENTO
+      if (game.manualSlowCharge < 100) {
+        game.manualSlowCharge = Math.min(100, game.manualSlowCharge + dt * 14);
+      }
+      const slowBtn = document.getElementById('touch-slow');
+      const slowLbl = document.getElementById('touch-slow-lbl');
+      if (game.manualSlowCharge >= 100) {
+        slowBtn.classList.remove('recharging');
+        slowLbl.textContent = 'LENTO';
+      } else {
+        slowBtn.classList.add('recharging');
+        slowLbl.textContent = `${Math.floor(game.manualSlowCharge)}%`;
+      }
+
+      // Efecto automático de cámara lenta ("Tiempo Bala") mucho más notable y duradero cerca de portales
+      let targetTimeScale = 1.0;
+      if (game.slowTimer > 0) {
+        game.slowTimer -= dt;
+        targetTimeScale = 0.32;
+        if (game.slowTimer <= 0) updateHUD();
+      } else if (game.portalWave && !game.portalWave.resolved) {
+        const distToPlayer = game.portalWave.x - (game.player.x + game.player.w);
+        if (distToPlayer < 520 && distToPlayer > -60) {
+          targetTimeScale = preset.slowFactor;
+        }
+      }
+      game.timeScale += (targetTimeScale - game.timeScale) * Math.min(1, dt * 7);
+
+      const turboMult = game.turboTimer > 0 ? 1.25 : 1.0;
+      if (game.turboTimer > 0) game.turboTimer -= dt;
+
+      const worldDt = dt * game.timeScale;
+      const moveX = game.speed * turboMult * worldDt;
+      game.distance += moveX;
+      // Spawner de entidades intermedias (más espaciadas)
+      game.entityCooldown -= worldDt;
+      if (game.entityCooldown <= 0) {
+        spawnBetweenEntities();
+        game.entityCooldown = 1.9 + Math.random() * 1.1;
+      }
+      for (const c of game.flyingCars) {
+        c.x -= (c.speed + game.speed * 0.3) * worldDt;
+        if (c.x < -60) {
+          c.x = canvas.width + 60;
+          c.y = canvas.height * (0.15 + Math.random() * 0.35);
+        }
+      }
+
+      // Física del jugador (usa dt normal para que el salto siempre se sienta ágil)
+      const p = game.player;
+      const prevBottom = p.y + p.h;
+      p.vy += 1850 * dt;
+      p.y += p.vy * dt;
+      if (p.spin > 0) p.spin = Math.max(0, p.spin - dt * 14);
+
+      // Colisión con suelo
+      if (p.y + p.h >= LANES.groundY) {
+        p.y = LANES.groundY - p.h;
+        p.vy = 0;
+        p.jumpsLeft = 2;
+      }
+
+      // Colisión con plataformas holográficas (solo al caer)
+      for (let i = game.platforms.length - 1; i >= 0; i--) {
+        const pl = game.platforms[i];
+        pl.x -= moveX;
+        if (p.vy >= 0 && prevBottom <= pl.y + 8 && p.y + p.h >= pl.y &&
+            p.x + p.w - 8 > pl.x && p.x + 8 < pl.x + pl.w) {
+          p.y = pl.y - p.h;
+          p.vy = 0;
+          p.jumpsLeft = 2;
+        }
+        if (pl.x + pl.w < -40) game.platforms.splice(i, 1);
+      }
+
+      // Estela del hoverboard
+      p.trail.push({ x: p.x + 4, y: p.y + p.h - 4, life: 0.28 });
+      for (const t of p.trail) { t.x -= moveX * 0.8; t.life -= dt; }
+      game.trail = p.trail = p.trail.filter(t => t.life > 0);
+
+      // Monedas
+      for (let i = game.coins.length - 1; i >= 0; i--) {
+        const c = game.coins[i];
+        c.x -= moveX;
+        const dist = Math.hypot((p.x + p.w / 2) - c.x, (p.y + p.h / 2) - c.y);
+        if (dist < c.r + 24) {
+          game.score += 20 * game.combo;
+          AudioFX.coin();
+          spawnBurst(c.x, c.y, '#ffb703', 8);
+          game.coins.splice(i, 1);
+          updateHUD();
+        } else if (c.x < -30) {
+          game.coins.splice(i, 1);
+        }
+      }
+
+      // Power-ups
+      for (let i = game.powerups.length - 1; i >= 0; i--) {
+        const pu = game.powerups[i];
+        pu.x -= moveX;
+        const dist = Math.hypot((p.x + p.w / 2) - pu.x, (p.y + p.h / 2) - pu.y);
+        if (dist < pu.r + 24) {
+          AudioFX.powerup();
+          if (pu.kind === 'shield') {
+            game.shield = true;
+            spawnBurst(pu.x, pu.y, '#00ff9d', 14);
+          } else {
+            game.slowTimer = 5.0;
+            spawnBurst(pu.x, pu.y, '#ffb703', 14);
+          }
+          game.powerups.splice(i, 1);
+          updateHUD();
+        } else if (pu.x < -30) {
+          game.powerups.splice(i, 1);
+        }
+      }
+
+      // Obstáculos láser
+      for (let i = game.obstacles.length - 1; i >= 0; i--) {
+        const ob = game.obstacles[i];
+        ob.x -= moveX;
+        if (p.x + p.w - 10 > ob.x && p.x + 10 < ob.x + ob.w &&
+            p.y + p.h - 6 > ob.y && p.y + 6 < ob.y + ob.h) {
+          game.obstacles.splice(i, 1);
+          damagePlayer(null);
+        } else if (ob.x + ob.w < -30) {
+          game.obstacles.splice(i, 1);
+        }
+      }
+
+      // Spawner de entidades intermedias
+      game.entityCooldown -= worldDt;
+      if (game.entityCooldown <= 0) {
+        spawnBetweenEntities();
+        game.entityCooldown = 1.15 + Math.random() * 0.9;
+      }
+
+      // Oleada de Portales de Gramática
+      if (!game.portalWave) {
+        game.portalCooldown -= dt;
+        if (game.portalCooldown <= 0) {
+          spawnPortalWave();
+        }
+      } else {
+        const pw = game.portalWave;
+        pw.x -= moveX;
+
+        if (!pw.resolved) {
+          // Verificar colisión del jugador con alguno de los 3 portales
+          const px = p.x + p.w / 2;
+          const py = p.y + p.h / 2;
+
+          if (px > pw.x - 10 && px < pw.x + pw.w + 10) {
+            for (const port of pw.portals) {
+              if (py >= port.y - 6 && py <= port.y + port.h + 6) {
+                pw.resolved = true;
+                game.stats[pw.q.type].total++;
+
+                if (port.isCorrect) {
+                  // ¡ACIERTO!
+                  game.stats[pw.q.type].ok++;
+                  game.correctCount++;
+                  game.score += 100 * game.combo;
+                  game.combo = Math.min(10, game.combo + 1);
+                  game.maxCombo = Math.max(game.maxCombo, game.combo);
+                  game.turboTimer = 0.85;
+                  AudioFX.correct();
+                  spawnBurst(pw.x + pw.w / 2, port.y + port.h / 2, '#00ff9d', 28);
+
+                  // Mostrar frase completa en verde
+                  const banner = document.getElementById('sentence-banner');
+                  banner.classList.add('success');
+                  document.getElementById('banner-text').innerHTML =
+                    `✅ ${pw.q.before}<span style="color:#00ff9d;">${pw.q.correct}</span>${pw.q.after}`;
+
+                  // Lógica de Jefe Dron Paradoja
+                  if (game.boss.active) {
+                    game.boss.hp--;
+                    AudioFX.bossHit();
+                    spawnBurst(game.boss.x, game.boss.y, '#ff2a9d', 25);
+                    if (game.boss.hp <= 0) {
+                      game.boss.active = false;
+                      game.score += 400;
+                      game.districtIdx = (game.districtIdx + 1) % DISTRICTS.length;
+                      AudioFX.bossBoom();
+                      spawnBurst(game.boss.x, game.boss.y, '#ffb703', 50);
+                    }
+                  } else if (game.correctCount > 0 && game.correctCount % 5 === 0) {
+                    // Activar Dron Paradoja cada 5 aciertos
+                    game.boss.active = true;
+                    game.boss.hp = 3;
+                    game.boss.x = canvas.width - 110;
+                    game.boss.y = LANES.midY - 30;
+                  }
+
+                  updateHUD();
+                } else {
+                  // FALLO
+                  damagePlayer(pw.q, '¡Portal Incorrecto!');
+                }
+                break;
+              }
+            }
+          }
+        }
+
+        // Si los portales pasaron completamente
+        if (pw.x + pw.w < -40) {
+          if (!pw.resolved) {
+            game.stats[pw.q.type].total++;
+            damagePlayer(pw.q, '¡Dejaste pasar el portal!');
+          }
+          game.portalWave = null;
+          game.portalCooldown = game.boss.active ? 1.3 : preset.portalGap;
+          setTimeout(() => {
+            if (!game.portalWave && game.state === 'playing') {
+              document.getElementById('sentence-banner').classList.remove('visible');
+            }
+          }, 900);
+        }
+      }
+
+      // Animación del Dron Jefe
+      if (game.boss.active) {
+        game.boss.bob += dt * 4;
+        game.boss.x = canvas.width - Math.min(130, canvas.width * 0.14);
+        game.boss.y = LANES.midY - 35 + Math.sin(game.boss.bob) * 28;
+      }
+
+      // Partículas
+      for (let i = game.particles.length - 1; i >= 0; i--) {
+        const pt = game.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) game.particles.splice(i, 1);
+      }
+    }
+
+    // ---------- 10. RENDERIZADO (DRAW) ----------
+    function draw() {
+      const dist = DISTRICTS[game.districtIdx];
+      const W = canvas.width;
+      const H = canvas.height;
+
+      // 1. Cielo Synthwave
+      const sky = ctx.createLinearGradient(0, 0, 0, LANES.groundY);
+      sky.addColorStop(0, dist.skyTop);
+      sky.addColorStop(0.58, dist.skyMid);
+      sky.addColorStop(1, dist.skyBot);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Sol Retro Neón
+      const sunR = Math.min(W, H) * 0.16;
+      const sunX = W * 0.5;
+      const sunY = LANES.groundY - sunR * 0.65;
+      const sunGrad = ctx.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+      sunGrad.addColorStop(0, '#fff7ed');
+      sunGrad.addColorStop(0.45, dist.sun);
+      sunGrad.addColorStop(1, '#ff2a9d');
+      ctx.save();
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      ctx.fill();
+      // Franjas horizontales retro sobre el sol
+      ctx.fillStyle = dist.skyBot;
+      for (let s = 0; s < 5; s++) {
+        const sy = sunY + sunR * (0.15 + s * 0.16);
+        ctx.fillRect(sunX - sunR, sy, sunR * 2, 2 + s * 1.4);
+      }
+      ctx.restore();
+
+      // 3. Edificios en paralaje
+      ctx.fillStyle = dist.bldg;
+      for (const b of game.buildings) {
+        ctx.fillRect(b.x, LANES.groundY - b.h, b.w, b.h);
+        if (b.lights) {
+          ctx.fillStyle = 'rgba(0, 245, 255, 0.35)';
+          for (let wy = LANES.groundY - b.h + 12; wy < LANES.groundY - 14; wy += 18) {
+            ctx.fillRect(b.x + 8, wy, b.w - 16, 4);
+          }
+          ctx.fillStyle = dist.bldg;
+        }
+      }
+
+      // 4. Autos voladores en el fondo
+      for (const c of game.flyingCars) {
+        ctx.fillStyle = c.color;
+        ctx.fillRect(c.x, c.y, 18, 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.fillRect(c.x + 14, c.y + 1, 14, 2);
+      }
+
+      // 5. Autopista luminosa en perspectiva
+      ctx.fillStyle = '#09051a';
+      ctx.fillRect(0, LANES.groundY, W, H - LANES.groundY);
+      ctx.strokeStyle = dist.grid;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, LANES.groundY);
+      ctx.lineTo(W, LANES.groundY);
+      ctx.stroke();
+
+      // Cuadrícula de autopista
+      ctx.save();
+      ctx.strokeStyle = dist.grid;
+      ctx.globalAlpha = 0.28;
+      const gridStep = 60;
+      const offset = (game.distance % gridStep);
+      for (let gx = -offset; gx < W + gridStep; gx += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(gx, LANES.groundY);
+        ctx.lineTo(gx - 90, H);
+        ctx.stroke();
+      }
+      for (let gy = LANES.groundY + 18; gy < H; gy += 22) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(W, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 6. Plataformas holográficas
+      for (const pl of game.platforms) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 245, 255, 0.25)';
+        ctx.strokeStyle = '#00f5ff';
+        ctx.lineWidth = 2;
+        ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
+        ctx.strokeRect(pl.x, pl.y, pl.w, pl.h);
+        ctx.restore();
+      }
+
+      // 7. Monedas
+      for (const c of game.coins) {
+        ctx.save();
+        ctx.fillStyle = '#ffb703';
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = '#ffb703';
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⚡', c.x, c.y + 1);
+        ctx.restore();
+      }
+
+      // 8. Power-ups
+      for (const pu of game.powerups) {
+        ctx.save();
+        const col = pu.kind === 'shield' ? '#00ff9d' : '#ffb703';
+        ctx.fillStyle = 'rgba(10, 8, 30, 0.85)';
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3;
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = col;
+        ctx.beginPath();
+        ctx.arc(pu.x, pu.y, pu.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pu.kind === 'shield' ? '🛡️' : '⏱️', pu.x, pu.y + 1);
+        ctx.restore();
+      }
+
+      // 9. Obstáculos láser
+      for (const ob of game.obstacles) {
+        ctx.save();
+        ctx.fillStyle = '#ff2a9d';
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = '#ff2a9d';
+        ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(ob.x + 6, ob.y + 4, ob.w - 12, ob.h - 8);
+        ctx.restore();
+      }
+
+      // 10. Portales de Gramática (3 alturas)
+      if (game.portalWave) {
+        const pw = game.portalWave;
+        for (const port of pw.portals) {
+          ctx.save();
+          const borderCol = pw.resolved
+            ? (port.isCorrect ? '#00ff9d' : '#475569')
+            : ['#00f5ff', '#ffb703', '#ff2a9d'][port.lane];
+
+          ctx.fillStyle = 'rgba(12, 8, 34, 0.9)';
+          ctx.strokeStyle = borderCol;
+          ctx.lineWidth = 3;
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = borderCol;
+
+          roundRect(ctx, pw.x, port.y, pw.w, port.h, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          // Texto grande y legible dentro del portal
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 18px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(port.text, pw.x + pw.w / 2, port.y + port.h / 2);
+          ctx.restore();
+        }
+      }
+
+      // 11. Dron Jefe Paradoja
+      if (game.boss.active) {
+        const b = game.boss;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.fillStyle = '#1e1b4b';
+        ctx.strokeStyle = '#ff2a9d';
+        ctx.lineWidth = 3;
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = '#ff2a9d';
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = '32px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('👾', 0, 2);
+        ctx.restore();
+      }
+
+      // 12. Estela y Jugador en Hoverboard
+      drawPlayer();
+
+      // 13. Partículas
+      for (const pt of game.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawPlayer() {
+      const p = game.player;
+
+      // Estela de energía
+      for (const t of p.trail) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, t.life * 2.5);
+        ctx.fillStyle = game.turboTimer > 0 ? '#00ff9d' : '#00f5ff';
+        ctx.fillRect(t.x, t.y, 14, 5);
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(p.x + p.w / 2, p.y + p.h / 2);
+      if (p.spin > 0) ctx.rotate(-p.spin);
+
+      // Escudo protector visual
+      if (game.shield) {
+        ctx.strokeStyle = '#00ff9d';
+        ctx.lineWidth = 3;
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = '#00ff9d';
+        ctx.beginPath();
+        ctx.arc(0, 0, 32, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Hoverboard neón
+      ctx.fillStyle = '#ff2a9d';
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = '#ff2a9d';
+      roundRect(ctx, -24, 12, 48, 9, 5);
+      ctx.fill();
+
+      // Cuerpo del skater futurista
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#00f5ff';
+      roundRect(ctx, -10, -10, 20, 22, 6);
+      ctx.fill();
+
+      // Casco con visor
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(2, -16, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff2a9d';
+      ctx.fillRect(4, -19, 9, 5);
+
+      ctx.restore();
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
+      lastTs = ts;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // ---------- 11. EVENTOS DE TECLADO, RATÓN Y BOTONES ----------
+    window.addEventListener('keydown', e => {
+      if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
+        e.preventDefault();
+        if (game.state === 'feedback') {
+          document.getElementById('btn-continue').click();
+        } else {
+          doJump();
+        }
+      } else if (['ArrowDown', 'KeyS'].includes(e.code)) {
+        e.preventDefault();
+        doFastFall();
+      } else if (['ShiftLeft', 'ShiftRight'].includes(e.code)) {
+        e.preventDefault();
+        activateManualSlow();
+      } else if (e.code === 'KeyP') {
+        if (game.state === 'playing') {
+          document.getElementById('btn-rules').click();
+        } else if (game.state === 'paused') {
+          document.getElementById('btn-start').click();
+        }
+      }
+    });
+
+    canvas.addEventListener('mousedown', () => doJump());
+    canvas.addEventListener('touchstart', e => { e.preventDefault(); doJump(); }, { passive: false });
+
+    document.getElementById('touch-jump').addEventListener('touchstart', e => { e.preventDefault(); doJump(); }, { passive: false });
+    document.getElementById('touch-jump').addEventListener('mousedown', e => { e.stopPropagation(); doJump(); });
+    document.getElementById('touch-down').addEventListener('touchstart', e => { e.preventDefault(); doFastFall(); }, { passive: false });
+    document.getElementById('touch-down').addEventListener('mousedown', e => { e.stopPropagation(); doFastFall(); });
+    document.getElementById('touch-slow').addEventListener('touchstart', e => { e.preventDefault(); activateManualSlow(); }, { passive: false });
+    document.getElementById('touch-slow').addEventListener('mousedown', e => { e.stopPropagation(); activateManualSlow(); });
+
+    // Botón para descartar aviso de orientación vertical
+    document.getElementById('btn-dismiss-orient').addEventListener('click', () => {
+      document.getElementById('orientation-overlay').classList.add('dismissed');
+    });
+
+    // Botón de Pantalla Completa + intento de bloqueo horizontal
+    document.getElementById('btn-fullscreen').addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock('landscape').catch(() => {});
+          }
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (err) {
+        // Ignorar si el navegador restringe fullscreen/orientation lock
+      }
+    });
+
+    // Selector de velocidad
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedSpeed = btn.dataset.speed;
+      });
+    });
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+      if (game.state === 'paused') {
+        game.state = 'playing';
+        document.getElementById('start-overlay').classList.add('hidden');
+      } else {
+        startGame();
+      }
+    });
+
+    document.getElementById('btn-rules').addEventListener('click', () => {
+      if (game.state === 'playing') {
+        game.state = 'paused';
+        document.getElementById('btn-start').textContent = '▶ CONTINUAR PATINANDO';
+        document.getElementById('start-overlay').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-continue').addEventListener('click', () => {
+      document.getElementById('feedback-overlay').classList.add('hidden');
+      if (game.hearts > 0) game.state = 'playing';
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      document.getElementById('btn-start').textContent = '¡EMPEZAR A PATINAR!';
+      startGame();
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', function() {
+      const m = AudioFX.toggleMute();
+      this.textContent = m ? '🔇' : '🔊';
+    });
+
+    window.onload = function() {
+      resize();
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>
